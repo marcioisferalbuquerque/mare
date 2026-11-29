@@ -1,0 +1,874 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Maré">
+<meta name="theme-color" content="#0b76a6">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<title>Maré Guaratuba</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&display=swap">
+<style>
+body{padding-top:env(safe-area-inset-top,0px)}
+/* Layout: app de uma coluna, abas fixas embaixo (Agora · Calendário · Mais); números tabulares em tudo que é hora e altura */
+:root{
+  --bg:#edf2f5; --surface:#ffffff; --surface-2:#f5f8fa; --ink:#0d2231; --muted:#587083; --line:#d6e1e8;
+  --sea:#0b76a6; --sea-ink:#ffffff; --sea-soft:rgba(11,118,166,.13);
+  --flood:#0b8556; --ebb:#c2531b; --sand:#c58a10; --violet:#7357c0; --slate:#8ba0b2;
+  --cal-lo:#e4833f; --cal-mid:#cfe6f2; --cal-hi:#0a5b88;
+  --font-display:"Barlow Semi Condensed","Arial Narrow",system-ui,sans-serif;
+  --font-body:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,system-ui,sans-serif;
+  --tabbar-h:58px;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#06121c; --surface:#0d2131; --surface-2:#11293c; --ink:#e4edf4; --muted:#8ea6b9; --line:#1c3850;
+  --sea:#3db3e8; --sea-ink:#04131d; --sea-soft:rgba(61,179,232,.15);
+  --flood:#35d39a; --ebb:#fb9a5b; --sand:#f5c04a; --violet:#a991f5; --slate:#5f7d95;
+  --cal-lo:#c9672c; --cal-mid:#1e4760; --cal-hi:#43b5ea; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#06121c; --surface:#0d2131; --surface-2:#11293c; --ink:#e4edf4; --muted:#8ea6b9; --line:#1c3850;
+  --sea:#3db3e8; --sea-ink:#04131d; --sea-soft:rgba(61,179,232,.15);
+  --flood:#35d39a; --ebb:#fb9a5b; --sand:#f5c04a; --violet:#a991f5; --slate:#5f7d95;
+  --cal-lo:#c9672c; --cal-mid:#1e4760; --cal-hi:#43b5ea; color-scheme:dark }
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.4;-webkit-text-size-adjust:100%}
+.app{max-width:560px;margin:0 auto;padding-inline:16px;padding-block:12px calc(var(--tabbar-h) + 24px + env(safe-area-inset-bottom,0px))}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--sea);outline-offset:2px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+h1{font-family:var(--font-display);font-weight:700;font-size:26px;letter-spacing:.2px;margin:0;line-height:1.1;text-wrap:balance}
+.upd{font-size:12px;color:var(--muted);margin-top:2px}
+.link{background:none;border:0;color:var(--sea);font-size:14px;padding:6px 0}
+.card{background:var(--surface);border-radius:16px;padding:16px;margin-top:12px}
+h2{font-family:var(--font-display);font-size:15px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lvl{font-family:var(--font-display);font-weight:700;font-size:64px;line-height:.95;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.lvl small{font-size:24px;font-weight:600;color:var(--muted);margin-left:2px;letter-spacing:0}
+.trend{font-family:var(--font-display);font-size:22px;font-weight:700;text-align:right}
+.trend .rate{display:block;font-family:var(--font-body);font-size:13px;font-weight:500;color:var(--muted);margin-top:2px}
+.up{color:var(--flood)} .down{color:var(--ebb)}
+.sub{color:var(--muted);font-size:13px;margin-top:6px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.tile{background:var(--surface);border-radius:14px;padding:12px 14px}
+.tile .k{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.tile .v{font-family:var(--font-display);font-size:28px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .d{font-size:13px;color:var(--muted)}
+.next{font-size:16px;line-height:1.45}
+.next b{font-variant-numeric:tabular-nums}
+.chartbox{margin:0 -6px}
+svg{display:block;width:100%;height:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:8px}
+.legend i{display:inline-block;width:16px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px}
+.row:last-child{border-bottom:0}
+.row>span:last-child{font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
+.seg{display:flex;gap:6px;margin-bottom:8px}
+.seg button{flex:1;border:1px solid var(--line);background:transparent;border-radius:10px;padding:7px 0;font-size:13px}
+.seg button.on{background:var(--sea);border-color:var(--sea);color:var(--sea-ink)}
+.note{font-size:13px;color:var(--muted);line-height:1.5}
+.note p{margin:6px 0}
+.warn{background:var(--sea-soft);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+.msg{margin-top:12px}
+/* lista de dias (Agora) */
+.days{display:flex;flex-direction:column}
+.dayrow{display:grid;grid-template-columns:64px 1fr 1fr 40px;gap:6px;align-items:center;text-align:left;width:100%;
+  background:none;border:0;border-bottom:1px solid var(--line);padding:8px 0;font-size:13px;font-variant-numeric:tabular-nums}
+.dayrow:last-child{border-bottom:0}
+.dayrow .dt{font-weight:600;font-size:14px}
+.dayrow .am{text-align:right;color:var(--muted)}
+.dayrow.hd{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;padding-top:0;cursor:default}
+.hi{color:var(--flood)} .lo{color:var(--ebb)}
+/* calendário */
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.calhead .mname{font-family:var(--font-display);font-weight:700;font-size:22px}
+.navbtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);font-size:20px;line-height:1}
+.caltools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;flex-wrap:wrap}
+.chipbtn{border:1px solid var(--line);background:var(--surface-2);border-radius:999px;padding:6px 12px;font-size:13px}
+.caltools input[type=date]{font:inherit;font-size:14px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);min-width:0}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:12px;font-size:11px;color:var(--muted);text-align:center;text-transform:uppercase;letter-spacing:.4px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:4px}
+.cell{position:relative;aspect-ratio:1/1.12;max-width:100%;border:0;border-radius:10px;background:var(--surface-2);color:var(--ink);padding:5px 0 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;font-variant-numeric:tabular-nums}
+.cell .dn{font-size:15px;font-weight:600;line-height:1;padding:3px 0}
+.cell .mx{font-size:11px;font-weight:600;opacity:.9;letter-spacing:.2px}
+.cell svg{position:absolute;top:3px;right:3px;width:11px;height:11px}
+.cell.blank{background:transparent;pointer-events:none}
+.cell.today .dn{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.cell.sel{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--ink)}
+.cell.past{opacity:.5}
+.callegend{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+.scale{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.scale .bar{flex:1;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--cal-lo),var(--cal-mid) 50%,var(--cal-hi))}
+.dtitle{font-family:var(--font-display);font-weight:700;font-size:24px;margin:0;text-wrap:balance}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 4px}
+.chip{font-size:12px;border-radius:999px;padding:4px 10px;background:var(--surface-2);color:var(--muted)}
+.chip.strong{background:var(--sea-soft);color:var(--ink)}
+.mm{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mm .tile{background:var(--surface-2)}
+.hours{display:grid;grid-template-columns:repeat(4,1fr);gap:4px 8px;font-size:13px;font-variant-numeric:tabular-nums;margin-top:6px}
+.hours div{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--line)}
+.hours span:first-child{color:var(--muted)}
+/* ajustes */
+label.set{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:9px 0;font-size:15px;border-bottom:1px solid var(--line)}
+label.set:last-of-type{border-bottom:0}
+input[type=number],select{font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink)}
+input[type=number]{width:90px;text-align:right}
+select{max-width:60%}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--sea)}
+/* abas */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;
+  background:var(--surface);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+.tabbar .in{display:flex;gap:4px;width:100%;max-width:560px}
+.tabbar button{flex:1;background:none;border:0;border-radius:12px;padding:6px 0 4px;font-size:12px;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar button svg{width:22px;height:22px}
+.tabbar button.on{color:var(--sea)}
+.spin .lvl{opacity:.6}
+@media (prefers-reduced-motion: no-preference){ .cell{transition:background .15s} }
+</style>
+
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div><h1>Maré · Guaratuba</h1><div class="upd" id="upd">carregando…</div></div>
+    <button class="link" id="reload" type="button">↻ atualizar</button>
+  </header>
+  <div id="msg" class="msg"></div>
+
+  <main>
+    <section id="tab-agora">
+      <div class="card">
+        <div class="hero">
+          <div>
+            <div class="lvl" id="now">–<small>m</small></div>
+            <div class="sub" id="nowsub">calculando…</div>
+          </div>
+          <div class="trend" id="trend">–</div>
+        </div>
+      </div>
+      <div class="grid2">
+        <div class="tile"><div class="k">em 30 min</div><div class="v" id="p30">–</div><div class="d" id="d30"></div></div>
+        <div class="tile"><div class="k">em 1 hora</div><div class="v" id="p60">–</div><div class="d" id="d60"></div></div>
+      </div>
+      <div class="card next" id="next">–</div>
+      <div class="card">
+        <div class="seg" id="tabs">
+          <button type="button" data-r="day" class="on">Hoje</button>
+          <button type="button" data-r="12">±12 h</button>
+          <button type="button" data-r="48">48 h</button>
+        </div>
+        <div class="chartbox"><svg id="chart" viewBox="0 0 360 220" role="img" aria-label="Gráfico da maré de hoje"></svg></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="card" id="liveCard" hidden><h2>Medido agora nos marégrafos vizinhos</h2><div id="live"></div></div>
+      <div class="card"><h2>Hoje</h2><div id="today"></div></div>
+      <div class="card"><h2>Amanhã</h2><div id="tomorrow"></div></div>
+      <div class="card">
+        <h2>Próximos 7 dias</h2>
+        <div class="days" id="week"></div>
+        <div class="sub">Toque num dia para abrir no calendário.</div>
+      </div>
+    </section>
+
+    <section id="tab-cal" hidden>
+      <div class="card">
+        <div class="calhead">
+          <button class="navbtn" id="prevM" type="button" aria-label="Mês anterior">‹</button>
+          <div class="mname" id="mname">–</div>
+          <button class="navbtn" id="nextM" type="button" aria-label="Próximo mês">›</button>
+        </div>
+        <div class="caltools">
+          <button class="chipbtn" id="goToday" type="button">Hoje</button>
+          <label class="sub" for="jump" style="margin:0">Ir para</label>
+          <input type="date" id="jump">
+        </div>
+        <div class="wk"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>
+        <div class="cal" id="cal"></div>
+        <div class="scale"><span id="scaleLo">sobe pouco</span><span class="bar"></span><span id="scaleHi" style="text-align:right">sobe muito</span></div>
+        <div class="callegend" id="calNote"></div>
+      </div>
+      <div class="card" id="dayCard">
+        <h3 class="dtitle" id="dTitle">–</h3>
+        <div class="chips" id="dChips"></div>
+        <div class="mm">
+          <div class="tile"><div class="k">Máxima do dia</div><div class="v up" id="dMax">–</div><div class="d" id="dMaxT"></div></div>
+          <div class="tile"><div class="k">Mínima do dia</div><div class="v down" id="dMin">–</div><div class="d" id="dMinT"></div></div>
+        </div>
+        <div class="chartbox" style="margin-top:10px"><svg id="dChart" viewBox="0 0 360 210" role="img" aria-label="Maré do dia escolhido"></svg></div>
+        <div id="dList"></div>
+        <h2 style="margin-top:14px">Tábua oficial vizinha (Marinha)</h2>
+        <div id="dRef"></div>
+        <div class="sub">Preamares e baixa-mares da Tábua das Marés DHN 2026 das estações oficiais mais próximas (43 km ao norte e 42 km ao sul), reproduzidas por constantes ajustadas à tábua (erro típico 10 min e 4 cm). Alturas acima do NR de cada estação. Servem para conferir: Guaratuba costuma ficar entre as duas.</div>
+        <h2 style="margin-top:14px">Hora a hora</h2>
+        <div class="hours" id="dHours"></div>
+        <div class="sub" id="dNote"></div>
+      </div>
+    </section>
+
+    <section id="tab-mais" hidden>
+      <div class="card" id="windCard"><h2>Vento e corrente</h2><div id="wind"></div></div>
+      <div class="card"><h2>Fontes em uso</h2><div id="srcinfo"></div></div>
+      <div class="card">
+        <h2>Ajustes</h2>
+        <label class="set" for="optBase">Base da maré<select id="optBase"></select></label>
+        <label class="set" id="datumRow" for="optDatum">Zero das alturas<select id="optDatum"><option value="nr">zero da tábua (NR oficial de Guaratuba)</option><option value="mean">nível médio do mar</option></select></label>
+        <label class="set" id="windRow" for="optWind">Somar ajuste de vento (estimativa)<input type="checkbox" id="optWind"></label>
+        <label class="set" for="optLag">Atraso local (min)<input type="number" step="5" id="optLag" value="0"></label>
+        <label class="set" for="optAmp">Fator de amplitude<input type="number" step="0.05" id="optAmp" value="1"></label>
+        <label class="set" for="optOff">Deslocar referência (m)<input type="number" step="0.01" id="optOff" value="0"></label>
+        <div class="note"><p><b>Calibração local:</b> se você observar, por exemplo na régua do Iate Clube, que a preamar acontece 40 min depois do app e com altura 10% maior, ponha 40 e 1,10. Vale para a maré astronômica.</p></div>
+      </div>
+      <div class="card note" id="infoCard"></div>
+    </section>
+  </main>
+</div>
+
+<nav class="tabbar" aria-label="Seções">
+  <div class="in">
+    <button type="button" data-tab="agora" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2 14c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3"/><path d="M2 19c2.5 0 2.5-3 5-3s2.5 3 5 3 2.5-3 5-3 2.5 3 5 3" opacity=".55"/><path d="M12 3v5m0 0-2.2-2.2M12 8l2.2-2.2"/></svg>Agora</button>
+    <button type="button" data-tab="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M12 14h2M16 14h.5M8 17h2M12 17h2"/></svg>Calendário</button>
+    <button type="button" data-tab="mais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Mais</button>
+  </div>
+</nav>
+
+<script>
+"use strict";
+// ================= configuração =================
+const MODE = "web";   // "web": busca previsão ao vivo; "artifact": sem acesso a outros sites (só maré astronômica)
+const TZ = "America/Sao_Paulo";
+const PT = {
+  p:{name:"Paranaguá",            lat:-25.50,  lon:-48.52},
+  s:{name:"São Francisco do Sul", lat:-26.21,  lon:-48.54},
+  g:{name:"Guaratuba (barra)",    lat:-25.875, lon:-48.565},
+};
+const MARINE = "https://marine-api.open-meteo.com/v1/marine";
+const METEO  = "https://api.open-meteo.com/v1/forecast";
+const H = 3.6e6, DAY = 864e5;
+const WIND_AXIS = 200, WIND_K = 0.0015;   // heurística de vento — NÃO calibrada
+const WP = 0.426;                         // peso de Paranaguá na média (inverso da distância: 50 km × 37 km)
+// Zero da tábua (NR): ficha oficial F-41 da Marinha, estação 60100 Guaratuba – Iate Clube (obs. 17/11–15/12/1995):
+// nível médio 0,755 m acima do NR. Vizinhas: Galheta 0,79 m, S. Francisco do Sul 0,89 m.
+const NR_OFFSET = 0.755;
+
+// Previsão harmônica padrão: h(t) = Z0 + Σ f·H·cos(V + u − g), g = fase de Greenwich (graus), t em UTC.
+// V a partir das longitudes médias (Meeus); f,u pelas fórmulas clássicas de Doodson/Schureman.
+const TP = (() => {
+  const D2R = Math.PI/180;
+  // [a T, b s, c h, d p, e N, f p1, fase°, tipo nodal]   (T = ângulo horário do Sol médio em Greenwich)
+  const C = {
+    M2:[2,-2,2,0,0,0,0,"M2"], S2:[2,0,0,0,0,0,0,"1"], N2:[2,-3,2,1,0,0,0,"M2"], K2:[2,0,2,0,0,0,0,"K2"],
+    "2N2":[2,-4,2,2,0,0,0,"M2"], MU2:[2,-4,4,0,0,0,0,"M2"], NU2:[2,-3,4,-1,0,0,0,"M2"], L2:[2,-1,2,-1,0,0,180,"L2"],
+    T2:[2,0,-1,0,0,1,0,"1"], LAM2:[2,-1,0,1,0,0,180,"M2"], R2:[2,0,1,0,0,-1,180,"1"], "2SM2":[2,2,-2,0,0,0,0,"-M2"],
+    K1:[1,0,1,0,0,0,-90,"K1"], O1:[1,-2,1,0,0,0,90,"O1"], P1:[1,0,-1,0,0,0,90,"1"], Q1:[1,-3,1,1,0,0,90,"O1"],
+    "2Q1":[1,-4,1,2,0,0,90,"O1"], RHO1:[1,-3,3,-1,0,0,90,"O1"], J1:[1,1,1,-1,0,0,-90,"J1"], OO1:[1,2,1,0,0,0,-90,"OO1"],
+    S1:[1,0,0,0,0,0,0,"1"],
+    M4:[4,-4,4,0,0,0,0,"M2^2"], MS4:[4,-2,2,0,0,0,0,"M2"], MN4:[4,-5,4,1,0,0,0,"M2^2"], S4:[4,0,0,0,0,0,0,"1"],
+    MK3:[3,-2,3,0,0,0,-90,"M2K1"], "2MK3":[3,-4,3,0,0,0,90,"M2^2-K1"], M3:[3,-3,3,0,0,0,180,"M3"], M6:[6,-6,6,0,0,0,0,"M2^3"], "2MS6":[6,-4,4,0,0,0,0,"M2^2"],
+    MF:[0,2,0,0,0,0,0,"MF"], MM:[0,1,0,-1,0,0,0,"MM"], MSF:[0,2,-2,0,0,0,0,"-M2"], SA:[0,0,1,0,0,0,0,"1"], SSA:[0,0,2,0,0,0,0,"1"],
+  };
+  function astro(ms){ // longitudes médias (graus) — Meeus
+    const T = (ms/864e5 + 2440587.5 - 2451545.0)/36525;
+    return { s:218.3164477+481267.88123421*T, h:280.46646+36000.76983*T, p:83.3532465+4069.0137287*T,
+             N:125.04452-1934.136261*T, p1:282.94+1.7192*T,
+             Th:((ms/36e5)%24)*15+180 };
+  }
+  function nodal(type, N, p){
+    const c=x=>Math.cos(x*D2R), s=x=>Math.sin(x*D2R);
+    const fM2=1.0004-0.0373*c(N)+0.0002*c(2*N), uM2=-2.14*s(N);
+    const fK1=1.0060+0.1150*c(N)-0.0088*c(2*N)+0.0006*c(3*N), uK1=-8.86*s(N)+0.68*s(2*N)-0.07*s(3*N);
+    const fO1=1.0089+0.1871*c(N)-0.0147*c(2*N)+0.0014*c(3*N), uO1=10.80*s(N)-1.34*s(2*N)+0.19*s(3*N);
+    switch(type){
+      case "1": return [1,0];
+      case "M2": return [fM2,uM2];
+      case "-M2": return [fM2,-uM2];
+      case "M2^2": return [fM2*fM2,2*uM2];
+      case "M2^3": return [fM2**3,3*uM2];
+      case "K1": return [fK1,uK1];
+      case "O1": return [fO1,uO1];
+      case "M2K1": return [fM2*fK1,uM2+uK1];
+      case "M2^2-K1": return [fM2*fM2*fK1,2*uM2-uK1];
+      case "M3": return [Math.hypot(-0.05644*s(N),1-0.05644*c(N)), Math.atan2(-0.05644*s(N),1-0.05644*c(N))/D2R];
+      case "K2": return [1.0241+0.2863*c(N)+0.0083*c(2*N)-0.0015*c(3*N), -17.74*s(N)+0.68*s(2*N)-0.04*s(3*N)];
+      case "J1": { const a=-0.227*s(N), b=1+0.169*c(N); return [Math.hypot(a,b), Math.atan2(a,b)/D2R]; }
+      case "OO1": { const a=-0.640*s(N)-0.134*s(2*N)-0.150*s(2*p), b=1+0.640*c(N)+0.134*c(2*N)+0.150*c(2*p); return [Math.hypot(a,b), Math.atan2(a,b)/D2R]; }
+      case "MF": return [1.043+0.414*c(N), -23.7*s(N)+2.7*s(2*N)-0.4*s(3*N)];
+      case "MM": return [1.0-0.130*c(N), 0];
+      case "L2": { const a=-0.25*s(2*p)-0.11*s(2*p-N)-0.037*s(N), b=1-0.25*c(2*p)-0.11*c(2*p-N)-0.037*c(N); return [Math.hypot(a,b), Math.atan2(a,b)/D2R]; }
+    }
+    return [1,0];
+  }
+  function args(name, ms){ // retorna [V+u (graus, 0–360), f]
+    const k=C[name]; if(!k) return null;
+    const a=astro(ms);
+    const V=k[0]*a.Th+k[1]*a.s+k[2]*a.h+k[3]*a.p+k[4]*a.N+k[5]*a.p1+k[6];
+    const [f,u]=nodal(k[7], ((a.N%360)+360)%360, ((a.p%360)+360)%360);
+    return [(((V+u)%360)+360)%360, f];
+  }
+  // compile(cons) → função rápida ms → altura (m). cons: [{n:"M2", H: metros, g: graus Greenwich}]
+  // f e u mudam devagar (ciclo de 18,6 anos): recalculados uma vez por dia.
+  function compile(cons){
+    const L = cons.filter(c=>C[c.n]).map(c=>({k:C[c.n], H:c.H, g:c.g}));
+    let day=null, fu=null;
+    return function(ms){
+      const a=astro(ms), d=Math.floor(ms/864e5);
+      if(d!==day){ day=d; const N=((a.N%360)+360)%360, p=((a.p%360)+360)%360; fu=L.map(c=>nodal(c.k[7],N,p)); }
+      let h=0;
+      for(let i=0;i<L.length;i++){ const k=L[i].k;
+        const V=k[0]*a.Th+k[1]*a.s+k[2]*a.h+k[3]*a.p+k[4]*a.N+k[5]*a.p1+k[6];
+        h+=fu[i][0]*L[i].H*Math.cos((V+fu[i][1]-L[i].g)*D2R); }
+      return h;
+    };
+  }
+  function predict(cons, z0, ms){ return (z0||0) + compile(cons)(ms); }
+  return {args, predict, compile, list:Object.keys(C)};
+})();
+
+// Constantes harmônicas (H em metros, g em graus de Greenwich, convenção Schureman/NOAA).
+// "celula" e "media": ajustadas a 401 dias do modelo Open-Meteo (set/2025–out/2026).
+const BUILTIN = {"guaratuba_celula":{"z0":0.0785,"rms":0.1499,"dias":401.0,"c":[["M2",0.3338,142.7],["S2",0.2309,148.7],["M4",0.1355,290.1],["MN4",0.1226,243.0],["O1",0.1134,107.7],["MS4",0.0951,33.7],["K2",0.0722,133.2],["K1",0.0631,173.0],["N2",0.0517,207.6],["SA",0.0473,42.8],["SSA",0.032,186.6],["MM",0.0307,26.6],["Q1",0.0289,83.0],["2N2",0.0214,190.7],["MSF",0.0208,315.7],["M3",0.0177,65.0],["MU2",0.0176,170.8],["P1",0.0152,149.4],["T2",0.0149,144.6],["M6",0.0127,139.4],["L2",0.0111,132.5],["J1",0.0101,181.9],["NU2",0.0069,211.3],["S4",0.0069,0.1],["MF",0.0067,312.1],["RHO1",0.0061,89.8],["2Q1",0.0059,75.2],["LAMBDA2",0.0047,16.6],["OO1",0.0042,225.9],["R2",0.0029,169.8]]},"media":{"z0":0.0759,"rms":0.1482,"dias":401.0,"c":[["M2",0.3371,146.7],["S2",0.2356,152.3],["MN4",0.1279,252.0],["O1",0.1134,108.2],["MS4",0.0999,43.2],["M4",0.0901,310.6],["K2",0.0717,135.7],["K1",0.0634,173.5],["N2",0.0523,212.0],["SA",0.0481,42.2],["SSA",0.032,186.3],["MM",0.0309,26.9],["Q1",0.0288,83.7],["2N2",0.0214,192.7],["MSF",0.0213,317.6],["M3",0.0183,73.0],["MU2",0.0173,172.9],["P1",0.0156,149.9],["T2",0.0149,147.3],["L2",0.011,134.7],["J1",0.0102,184.2],["MF",0.0071,314.9],["NU2",0.0069,215.9],["RHO1",0.0062,88.8],["2Q1",0.0059,75.7],["S4",0.0056,6.7],["M6",0.0048,83.5],["LAMBDA2",0.0048,18.8],["OO1",0.0044,226.4],["R2",0.0029,173.3]]}};
+const Z0P = 0.0791, Z0S = 0.0735;          // nível médio do modelo em Paranaguá e S. Francisco (mesmo ajuste)
+const BASES = {
+  celula: Object.assign({nome:"⚠ Mar aberto — modelo corrigido +56 min (erro ~16 min)", curto:"mar aberto corrigido +56 min (erro ~16 min)", serie:"g", nr:false, shift:56, aviso:true, fonte:"Modelo oceânico global Open-Meteo/Copernicus (quadrados de ~8 km, não enxerga a barra), ajustado a 401 dias. Por isso adianta a maré. Corrigido com um atraso fixo, medido contra o marégrafo da barra ao longo de 2026: +56 min. Erro que sobra contra o marégrafo: 16 min na mediana; 1 em cada 4 preamares/baixa-mares fica mais de 30 min fora (até ~50 min em 10% dos casos). Pouco confiável para atravessar a barra."}, BUILTIN.guaratuba_celula),
+  media:  Object.assign({nome:"⚠ Mar aberto — média P+SFS corrigida +46 min (erro ~16 min)", curto:"mar aberto P+SFS corrigido +46 min (erro ~16 min)", serie:"avg", nr:false, shift:46, aviso:true, fonte:"Modelo oceânico global Open-Meteo/Copernicus (quadrados de ~8 km, não enxerga a barra), média dos pontos de Paranaguá e S. Francisco do Sul, ajustada a 401 dias. Por isso adianta a maré. Corrigido com um atraso fixo, medido contra o marégrafo da barra ao longo de 2026: +46 min. Erro que sobra contra o marégrafo: 16 min na mediana; 1 em cada 4 preamares/baixa-mares fica mais de 30 min fora (até ~58 min em 10% dos casos). Pouco confiável para atravessar a barra."}, BUILTIN.media),
+};
+const DEFAULT_BASE = "maregrafo";
+BASES.maregrafo = Object.assign({nome:"Marégrafo da barra de Guaratuba (SiMCosta, 2018)", curto:"marégrafo Guaratuba 2018", serie:"g", nr:false, fonte:"Constantes harmônicas ajustadas por mim ao registro do marégrafo de radar SiMCosta/CEM-UFPR na barra de Guaratuba (estação 313, 25,857°S 48,567°W, a 1,5 km do ponto de referência): 55 dias, 30/06 a 24/08/2018, leituras a cada 15 min. K2, P1, T2 e NU2 inferidas das estações oficiais vizinhas (Galheta e S. Francisco do Sul, Tábua DHN 2026), porque o registro é curto; ciclo anual (Sa, Ssa) da tábua oficial de S. Francisco do Sul. Validação em 20 dias fora do ajuste: erro de horário de preamar/baixa-mar de 15 min (mediana). O sensor está parado desde 2018."}, {"z0":0.0,"rms":0.17226327956209272,"dias":55.2,"c":[["M2",0.3432,164.0],["S2",0.2375,171.5],["M4",0.116,343.8],["O1",0.1122,121.6],["K1",0.0736,179.0],["K2",0.0733,165.6],["M3",0.0718,157.2],["MN4",0.0666,295.5],["N2",0.0589,236.7],["SA",0.0499,20.5],["MK3",0.0465,248.4],["MS4",0.0411,91.5],["Q1",0.0375,102.0],["P1",0.0318,179.0],["2N2",0.0257,221.7],["L2",0.0249,122.7],["MU2",0.0227,194.4],["2MK3",0.0166,191.2],["SSA",0.0117,147.2],["NU2",0.0103,241.8],["OO1",0.0076,319.4],["T2",0.0063,200.2],["M6",0.0063,351.4],["2MS6",0.0063,25.8],["J1",0.005,198.1]]});
+
+// Estações oficiais vizinhas: constantes ajustadas por mim às preamares/baixa-mares da Tábua das Marés DHN 2026 (34 componentes + Sa).
+// Reproduzem a tábua com erro mediano de 7–12 min e 3–4 cm (testado em outubro/2026, fora do ajuste). Alturas acima do NR de cada estação.
+const OFFICIAL = {"galheta":{"nome":"Barra de Paranaguá – Canal da Galheta","curto":"Galheta","z0_tabua":0.79,"z0":0.782,"c":[["M2",0.3607,176.2],["S2",0.2438,181.5],["O1",0.0965,124.4],["M3",0.0839,176.8],["K2",0.0778,178.1],["M4",0.0758,9.0],["N2",0.0617,247.6],["K1",0.0539,181.9],["2MK3",0.0443,142.2],["MN4",0.0328,321.8],["MK3",0.0321,268.2],["L2",0.031,153.3],["MU2",0.0305,200.7],["MS4",0.0288,76.2],["Q1",0.0272,112.9],["P1",0.0259,184.5],["2N2",0.0204,230.3],["RHO1",0.0142,138.1],["2MS6",0.0137,346.8],["NU2",0.0114,236.3],["MSF",0.0108,142.2],["LAMBDA2",0.0098,127.6],["2SM2",0.0097,17.7],["T2",0.0084,218.9],["2Q1",0.0084,100.0],["SSA",0.0076,76.6],["MF",0.0066,143.7],["S1",0.006,127.2],["M6",0.0056,311.7],["MM",0.0053,157.5],["S4",0.0029,356.5],["R2",0.0023,71.2]]},"sfs":{"nome":"Porto de São Francisco do Sul","curto":"S. Francisco do Sul","z0_tabua":0.89,"z0":0.883,"c":[["M2",0.4015,165.9],["S2",0.2772,171.7],["M4",0.1774,18.7],["M3",0.118,175.0],["O1",0.1136,121.9],["K2",0.0825,163.3],["N2",0.079,241.4],["MS4",0.0768,115.6],["MN4",0.0751,324.6],["K1",0.0621,179.0],["SA",0.0499,20.5],["2MK3",0.049,182.3],["MK3",0.0489,238.0],["L2",0.0307,91.1],["MU2",0.0296,200.6],["Q1",0.0266,102.6],["P1",0.0238,176.4],["LAMBDA2",0.0227,79.1],["2N2",0.021,232.3],["S1",0.0181,171.9],["NU2",0.013,262.7],["SSA",0.0117,147.2],["S4",0.0111,22.7],["2SM2",0.0103,342.8],["2MS6",0.0091,334.1],["2Q1",0.0088,86.6],["MM",0.0085,211.8],["M6",0.0083,27.6],["RHO1",0.0081,80.0],["J1",0.0079,281.2],["MSF",0.0074,158.0],["R2",0.0072,191.1],["MF",0.0066,184.5],["T2",0.0051,191.7]]}};
+
+// Modelo global de maré no nó oceânico a 4 km da barra (25,875°S 48,500°W): EOT20 (principais) + GOT5.6 (P1, MS4, M3, MU2). Sem o atraso da barra (~10 min). Só para comparação.
+BASES.global = Object.assign({nome:"Modelo global EOT20 + GOT5.6 (nó a 4 km da barra)", curto:"modelo global (EOT20)", serie:"g", nr:false, fonte:"Constantes dos atlas globais EOT20 (DGFI-TUM, CC BY 4.0) e GOT5.6 (NASA GSFC) no nó oceânico mais próximo, 4 km a leste da barra. Não incluem o atraso e a deformação da maré dentro da barra; comparadas ao marégrafo de 2018, a preamar fica ~10 min mais cedo."}, {"z0":0.0,"c":[["M2",0.3476,159.2],["S2",0.249,162.6],["M4",0.1378,326.1],["O1",0.1159,121.1],["MS4",0.0979,59.1],["K2",0.0836,146.1],["N2",0.0618,223.8],["K1",0.0605,176.3],["M3",0.0517,309.1],["SA",0.0303,152.9],["Q1",0.0277,96.8],["MU2",0.0263,191.6],["2N2",0.0256,211.5],["S1",0.0215,141.4],["P1",0.021,150.5],["MF",0.0116,285.6],["T2",0.0097,188.0],["J1",0.0072,96.4],["MM",0.0025,246.4],["SSA",0.0025,340.6]]});
+// Marégrafo SiMCosta Pontal do Sul (398): constantes ajustadas a 1.010 dias (2024–2026), zero arbitrário da estação; usadas só para calcular o resíduo observado (nível medido − maré astronômica).
+const LIVE = {simcosta:{id:398, nome:"Pontal do Sul", km:41, dir:"N", z0:11.4714, c:[["M2",0.4217,168.9],["S2",0.2848,176.0],["O1",0.1155,119.8],["M3",0.0954,174.6],["K2",0.0909,165.3],["M4",0.0893,16.7],["N2",0.0659,234.6],["K1",0.0646,182.8],["SA",0.0517,54.8],["MN4",0.0431,327.9],["MK3",0.0429,239.1],["MS4",0.0353,103.2],["2MK3",0.0315,139.3],["L2",0.03,126.5],["SSA",0.0298,190.3],["Q1",0.029,102.1],["MU2",0.0274,205.7],["MM",0.0265,56.7],["P1",0.0248,181.5],["2N2",0.0228,227.6],["S1",0.0176,167.0],["MF",0.0166,344.0],["2SM2",0.0125,357.6],["T2",0.0087,184.5],["2MS6",0.0086,319.5],["RHO1",0.0078,99.2],["NU2",0.0071,256.9],["M6",0.0064,284.2],["R2",0.0049,188.3],["S4",0.0043,116.3],["2Q1",0.0036,65.6],["MSF",0.0036,152.9]]},
+  ciram:[{id:2901, nome:"Ilha da Paz", km:35, dir:"S", url:"https://ciram.epagri.sc.gov.br/graficos/getDataMare8_2901.php"},{id:2903, nome:"Itapoá", km:35, dir:"S", url:"https://ciram.epagri.sc.gov.br/graficos/getDataMare1_2903.php"}]};
+
+for(const b of Object.values(BASES)){ b.cons = b.c.map(c=>({n:c[0],H:c[1],g:c[2]})); b.ev = TP.compile(b.cons); }
+for(const o of Object.values(OFFICIAL)){ o.ev = TP.compile(o.c.map(c=>({n:c[0],H:c[1],g:c[2]}))); }
+if(typeof LIVE!=="undefined") LIVE.simcosta.ev = TP.compile(LIVE.simcosta.c.map(c=>({n:c[0],H:c[1],g:c[2]})));
+let OBS = null;   // efeito do tempo medido: {t:[], v:[], end, endV, st:[{nome,km,dir,res,age,level}]}
+// extremos da tábua oficial reproduzida, no dia [d,z), alturas acima do NR da estação
+function officialDay(o, d, z){
+  const pts=[]; for(let t=d-2*H;t<=z+2*H;t+=2*60e3) pts.push([t, o.ev(t)+o.z0]);
+  return extremes(pts).filter(e=>e.t>=d&&e.t<z);
+}
+
+// ================= utilidades =================
+const $ = id => document.getElementById(id);
+const _F = (loc,o) => { const f=new Intl.DateTimeFormat(loc,Object.assign({timeZone:TZ},o)); return ms=>f.format(ms); };
+const fmtT = _F("pt-BR",{hour:"2-digit",minute:"2-digit"});
+const fmtD = _F("pt-BR",{weekday:"short",day:"2-digit"});
+const fmtDM = _F("pt-BR",{day:"2-digit",month:"2-digit"});
+const fmtLong = _F("pt-BR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const fmtMonth = _F("pt-BR",{month:"long",year:"numeric"});
+const dayKey = _F("en-CA",{year:"numeric",month:"2-digit",day:"2-digit"});
+const _hr = _F("en-GB",{hour:"2-digit",hourCycle:"h23"}); const hourOf = ms => Number(_hr(ms));
+const _wd = _F("en-US",{weekday:"short"}); const WD = {Sun:0,Mon:1,Tue:2,Wed:3,Thu:4,Fri:5,Sat:6};
+const m2 = v => (v>=0?"+":"−") + Math.abs(v).toFixed(2).replace(".",",");
+const s2 = v => (v>=0?"":"−") + Math.abs(v).toFixed(2).replace(".",",");
+const cm = v => (v>=0?"+":"−") + Math.abs(v*100).toFixed(0) + " cm";
+const dur = min => { min=Math.max(0,Math.round(min)); const h=Math.floor(min/60), m=min%60; return h? `${h} h ${String(m).padStart(2,"0")} min` : `${m} min`; };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const cap = s => s.charAt(0).toUpperCase()+s.slice(1);
+// fuso pelo banco de dados do aparelho (funciona mesmo se o horário de verão voltar)
+const _tzf = new Intl.DateTimeFormat("en-US",{timeZone:TZ,hourCycle:"h23",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"});
+function tzOffset(ms){ const p={}; for(const x of _tzf.formatToParts(ms)) p[x.type]=x.value;
+  return Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute,+p.second) - Math.floor(ms/1000)*1000; }
+const dayStart = ms => { const k=dayKey(ms), [y,m,d]=k.split("-").map(Number), b=Date.UTC(y,m-1,d);
+  let t=b-tzOffset(b); while(dayKey(t)!==k) t+=H; while(dayKey(t-H)===k) t-=H; return t; };
+const nextDay = t => dayStart(t+26*H);
+const localDate = (y,m,d) => dayStart(Date.UTC(y,m,d,15));   // meia-noite local do dia y-m-d (m: 0–11)
+const store = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
+                set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+
+let S = null;                 // previsão Open-Meteo (inclui tempo) — só na versão web
+let MET = null;               // efeito do tempo (série horária filtrada)
+let range = store.get("mare-range","day");
+let tab = "agora";
+let sel = dayStart(Date.now());                              // dia escolhido no calendário
+let cal = (()=>{ const [y,m]=dayKey(Date.now()).split("-").map(Number); return {y, m:m-1}; })();
+// Ajustes salvos antes de 07/10/2026 04:11 UTC guardam base "celula" e zero "mean" (os padrões de então) e passavam por cima
+// dos padrões novos. Versão 2: descarta base e zero herdados uma vez; o resto (atraso, fator, vento) é mantido.
+const OPT_VER = 2;
+const _saved = store.get("mare-opt",{});
+if((_saved.v||1) < OPT_VER){ delete _saved.base; delete _saved.datum; }
+const opt = Object.assign({ wind:false, off:0, lag:0, amp:1, base:DEFAULT_BASE, datum:"nr" }, _saved, {v:OPT_VER});
+store.set("mare-opt",opt);
+const datumOff = () => (opt.datum==="nr" ? NR_OFFSET : 0) + (Number(opt.off)||0);
+const fmtH = v => opt.datum==="nr" ? s2(v) : m2(v);          // na convenção da tábua, sem sinal "+"
+if(!BASES[opt.base]) opt.base = DEFAULT_BASE;
+if(MODE!=="web") opt.wind = false;
+
+async function getJSON(url, tries=3){
+  for(let k=1;;k++){
+    try{
+      const r = await fetch(url, {cache:"no-store"});
+      if(!r.ok) throw new Error("HTTP "+r.status+" em "+new URL(url).host);
+      return await r.json();
+    }catch(e){ if(k>=tries) throw e; await new Promise(z=>setTimeout(z, 800*k)); }
+  }
+}
+
+// ================= dados =================
+async function load(){
+  if(MODE!=="web"){ build(); render(); return; }
+  $("upd").textContent = "atualizando…"; document.body.classList.add("spin");
+  const common = "&timeformat=unixtime&past_days=2&forecast_days=10&cell_selection=sea";
+  try{
+    const reqs = ["p","s","g"].map(k => getJSON(`${MARINE}?latitude=${PT[k].lat}&longitude=${PT[k].lon}&hourly=sea_level_height_msl,ocean_current_velocity,ocean_current_direction${common}`));
+    reqs.push(getJSON(`${METEO}?latitude=${PT.g.lat}&longitude=${PT.g.lon}&hourly=wind_speed_10m,wind_direction_10m&current=wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timeformat=unixtime&past_days=2&forecast_days=10`).catch(()=>null));
+    const res = await Promise.all(reqs);
+    const ser = res.slice(0,3).map(d => ({ lat:d.latitude, lon:d.longitude, t:d.hourly.time.map(x=>x*1000),
+      h:d.hourly.sea_level_height_msl, cv:d.hourly.ocean_current_velocity, cd:d.hourly.ocean_current_direction }));
+    S = { p:ser[0], s:ser[1], g:ser[2], wind:res[3], at:Date.now() };
+    store.set("mare-cache", S);
+    $("msg").innerHTML = "";
+  }catch(e){
+    if(!S) S = store.get("mare-cache", null);
+    $("msg").innerHTML = `<div class="warn">Sem dados novos (${e.message}). ${S? "Usando a previsão salva de "+fmtD(S.at)+" "+fmtT(S.at)+".":"Mostrando só a maré astronômica, que funciona sem internet."}</div>`;
+  }finally{ document.body.classList.remove("spin"); }
+  build(); render();
+  loadLive().then(()=>{ DI.clear(); render(); if(!OBS) setTimeout(()=>loadLive().then(()=>{ DI.clear(); render(); }).catch(()=>{}), 60e3); }).catch(()=>{});
+}
+// ---- marégrafos ao vivo (SiMCosta Pontal do Sul; Epagri/Ciram Ilha da Paz e Itapoá) ----
+const parseCiramTime = s => { const m=/^(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/.exec(s.trim()); if(!m) return null;
+  const now=new Date(), y0=Number(dayKey(Date.now()).slice(0,4)), mon=+m[2];
+  const y = (mon>Number(dayKey(Date.now()).slice(5,7))+1) ? y0-1 : y0;           // virada de ano
+  const b=Date.UTC(y,mon-1,+m[1],+m[3],+m[4]); return b - tzOffset(b); };
+async function loadLive(){
+  if(MODE!=="web" || typeof LIVE==="undefined") return;
+  const now=Date.now(), st=[], series=[];
+  // SiMCosta Pontal do Sul: nível a cada minuto, zero arbitrário → resíduo = medido − (Z0 + astronômica)
+  try{
+    const t1=Math.floor((now-48*H)/1000), t2=Math.floor(now/1000);
+    const d=await getJSON(`https://simcosta.furg.br/api/intrans_data?boiaID=${LIVE.simcosta.id}&type=json&time1=${t1}&time2=${t2}&params=avg_water_level_arbitrary_zero`, 3);
+    const pts=[]; for(const r of d){ const v=r.avg_water_level_arbitrary_zero; if(v==null) continue; const t=Date.parse(r.timestamp); if(!(t>0)) continue;
+      pts.push([t, v - (LIVE.simcosta.z0 + LIVE.simcosta.ev(t))]); }
+    pts.sort((a,b)=>a[0]-b[0]);
+    if(pts.length>30){ const last=pts[pts.length-1], rec=pts.filter(p=>p[0]>last[0]-60*60e3).map(p=>p[1]).sort((a,b)=>a-b);
+      st.push({nome:LIVE.simcosta.nome, km:LIVE.simcosta.km, dir:LIVE.simcosta.dir, res:rec[Math.floor(rec.length/2)], age:now-last[0], level:d[d.length-1].avg_water_level_arbitrary_zero});
+      series.push({km:LIVE.simcosta.km, pts}); }
+  }catch(e){}
+  // Epagri/Ciram: observado, astronômica e resíduo (cm) a cada 15 min, horário de Brasília
+  for(const c of LIVE.ciram){
+    try{
+      const d=await getJSON(c.url, 3); const rows=d.rows||[]; const pts=[];
+      for(const r of rows){ const v=r.c; if(!v||!v[0]||v[1]==null||String(v[1].v).trim()==="null"||String(v[2].v).trim()==="null") continue;
+        const t=parseCiramTime(String(v[0].v)); if(t==null) continue; pts.push([t, (parseFloat(v[1].v)-parseFloat(v[2].v))/100]); }
+      pts.sort((a,b)=>a[0]-b[0]);
+      if(pts.length>8){ const last=pts[pts.length-1], rec=pts.filter(p=>p[0]>last[0]-60*60e3).map(p=>p[1]).sort((a,b)=>a-b);
+        st.push({nome:c.nome, km:c.km, dir:c.dir, res:rec[Math.floor(rec.length/2)], age:now-last[0]});
+        series.push({km:c.km, pts}); }
+    }catch(e){}
+  }
+  if(!series.length){ OBS=null; return; }
+  // série combinada (média ponderada por 1/distância) em bins de 10 min, últimas 48 h
+  const t=[], v=[]; const t0=Math.floor((now-48*H)/600e3)*600e3;
+  for(let b=t0; b<=now; b+=600e3){ let s=0,w=0;
+    for(const sr of series){ const sel=sr.pts.filter(p=>p[0]>=b-300e3&&p[0]<b+300e3); if(!sel.length) continue;
+      const m=sel.reduce((a,p)=>a+p[1],0)/sel.length; s+=m/sr.km; w+=1/sr.km; }
+    if(w>0){ t.push(b); v.push(s/w); } }
+  if(!t.length){ OBS=null; return; }
+  // suaviza (o efeito do tempo varia em horas; o ruído do sensor, em minutos): média móvel centrada de 3 h
+  const vs=v.map((_,i)=>{ let s=0,c=0; for(let j=Math.max(0,i-9);j<=Math.min(v.length-1,i+9);j++){ if(Math.abs(t[j]-t[i])<=90*60e3){ s+=v[j]; c++; } } return s/c; });
+  const tail=v.filter((_,i)=>t[i]>t[t.length-1]-2*H); const endV=tail.reduce((a,b)=>a+b,0)/tail.length;
+  OBS={t, v:vs, end:t[t.length-1], endV, st, at:now};
+}
+
+function modelSeries(){
+  if(!S) return null;
+  const useAvg = BASES[opt.base].serie==="avg";
+  return S.g.t.map((t,i)=>{
+    if(useAvg){ const a=S.p.h[i], c=S.s.h[i]; return a==null||c==null? null : WP*a+(1-WP)*c; }
+    return S.g.h[i];
+  });
+}
+const modelBase = () => BASES[opt.base].serie==="avg" ? BASES.media : BASES.celula;
+function build(){
+  MET = null; DI.clear(); if(!S) return;
+  const t=S.g.t, y=modelSeries(), mb=modelBase(), n=t.length;
+  const r = y.map((v,i)=> v==null? null : v - (mb.ev(t[i]) + mb.z0));
+  const v = new Array(n).fill(null);
+  for(let i=0;i<n;i++){ let s=0,c=0; for(let j=Math.max(0,i-12);j<=Math.min(n-1,i+12);j++) if(r[j]!=null){ s+=r[j]; c++; }
+    if(c>=13 && r[i]!=null) v[i]=s/c; }               // média móvel de 25 h: tira a maré, fica o efeito do tempo
+  let last=-1, first=-1; v.forEach((x,i)=>{ if(x!=null){ if(first<0) first=i; last=i; } });
+  const w=S.wind, wadj=[];
+  if(w){ const wt=w.hourly.time.map(x=>x*1000), ws=w.hourly.wind_speed_10m, wd=w.hourly.wind_direction_10m;
+    for(let i=0;i<n;i++){ let s=0,c=0; for(let j=0;j<wt.length;j++){ const dt=(t[i]-wt[j])/H;
+        if(dt>=0&&dt<12&&ws[j]!=null){ s+=ws[j]*Math.cos((wd[j]-WIND_AXIS)*Math.PI/180); c++; } }
+      wadj.push(c? WIND_K*(s/c)*Math.abs(s/c) : null); } }
+  MET = { t, v, wadj, first: first>=0? t[first]:null, end: last>=0? t[last]:null, endV: last>=0? v[last]:0 };
+}
+function lin(t, arr, x){ const n=t.length; if(!n||x<t[0]||x>t[n-1]) return null;
+  const i=Math.min(n-2,Math.floor((x-t[0])/(t[1]-t[0]))); const a=arr[i], b=arr[i+1]; if(a==null||b==null) return a??b;
+  const u=(x-t[i])/(t[i+1]-t[i]); return a+(b-a)*u; }
+function metAt(x){
+  if(!MET||MET.end==null) return 0;
+  if(x>MET.end){ const k=1-(x-MET.end)/(12*H); return k>0? MET.endV*k : 0; }
+  if(x<MET.first) return 0;
+  const v=lin(MET.t,MET.v,x); return v==null?0:v;
+}
+function astAt(x){
+  const b=BASES[opt.base], lag=((Number(opt.lag)||0)+(b.shift||0))*60e3, amp=Number(opt.amp)||1;   // shift: correção fixa das bases de mar aberto
+  return amp*b.ev(x-lag) + datumOff();
+}
+const windAt = x => (opt.wind && MET && MET.wadj.length) ? (lin(MET.t,MET.wadj,x)||0) : 0;
+// efeito do tempo: medido nos marégrafos vizinhos (últimas 48 h) e, para a frente, decaindo em 12 h para a previsão do modelo
+function weatherAt(x){
+  if(!OBS || !OBS.t.length) return metAt(x);
+  if(x<=OBS.end){ const v=lin(OBS.t,OBS.v,x); return v==null? metAt(x) : v; }
+  const k=Math.max(0, 1-(x-OBS.end)/(12*H));
+  return k*OBS.endV + (1-k)*metAt(x);
+}
+const levelAt = x => astAt(x) + weatherAt(x) + windAt(x);
+const rawAt = (k,x) => { if(!S) return null; const s=S[k]; const v=lin(s.t,s.h,x); if(v==null) return null;
+  const z = k==="p"?Z0P : k==="s"?Z0S : BASES.celula.z0;
+  return v - z + datumOff(); };
+const withWeather = (a,b) => !!(MET && MET.end && a < MET.end+12*H && b > MET.first);
+
+function sample(fn, t0, t1, step){ const out=[]; for(let x=t0;x<=t1;x+=step){ const y=fn(x); if(y!=null) out.push([x,y]); } return out; }
+function extremes(pts){
+  const ex=[];
+  for(let i=1;i<pts.length-1;i++){
+    const a=pts[i-1][1], b=pts[i][1], c=pts[i+1][1];
+    if(b>a && b>=c) ex.push({t:pts[i][0],h:b,type:"high"});
+    else if(b<a && b<=c) ex.push({t:pts[i][0],h:b,type:"low"});
+  }
+  const f=[];
+  for(const e of ex){ const l=f[f.length-1];
+    if(l && l.type===e.type){ if((e.type==="high"&&e.h>l.h)||(e.type==="low"&&e.h<l.h)) f[f.length-1]=e; }
+    else if(l && Math.abs(l.h-e.h)<0.03) continue; // oscilação pequena: funde com o próximo extremo do mesmo tipo
+    else f.push(e); }
+  return f;
+}
+// resumo de um dia (cache)
+const DI = new Map(); let diSig = "";
+function dayInfo(d){
+  const sg=[opt.base,opt.lag,opt.amp,opt.off,opt.datum,opt.wind,S?S.at:0,OBS?OBS.at:0].join("|");
+  if(sg!==diSig){ DI.clear(); diSig=sg; }
+  if(DI.has(d)) return DI.get(d);
+  const z=nextDay(d), pts=sample(levelAt, d-3*H, z+3*H, 2*60e3);
+  const ex=extremes(pts).filter(e=>e.t>=d&&e.t<z);
+  const hi=ex.filter(e=>e.type==="high"), lo=ex.filter(e=>e.type==="low");
+  const max=hi.length? hi.reduce((a,c)=>c.h>a.h?c:a) : null, min=lo.length? lo.reduce((a,c)=>c.h<a.h?c:a) : null;
+  const info={d, z, ex, hi, lo, max, min, amp: max&&min? max.h-min.h : null, pts: pts.filter(p=>p[0]>=d&&p[0]<=z), weather: withWeather(d,z)};
+  DI.set(d,info); return info;
+}
+
+// fases da Lua: raiz da elongação Lua−Sol (fórmulas de baixa precisão; erro ~30 min)
+function elong(ms){
+  const r=Math.PI/180, d=(ms-Date.UTC(2000,0,1,12))/DAY, T=d/36525, Sn=x=>Math.sin(x*r);
+  const g=(357.528+0.9856003*d)*r, sun=280.460+0.9856474*d+1.915*Math.sin(g)+0.020*Math.sin(2*g);
+  const moon=218.32+481267.881*T+6.29*Sn(134.9+477198.85*T)-1.27*Sn(259.2-413335.38*T)+0.66*Sn(235.7+890534.23*T)
+            +0.21*Sn(269.9+954397.70*T)-0.19*Sn(357.5+35999.05*T)-0.11*Sn(186.6+966404.05*T);
+  return ((moon-sun)%360+360)%360;
+}
+function moonPhases(t0,t1){
+  const P=29.530588853*DAY, ref=Date.UTC(2000,0,6,18,14), out=[];
+  const k0=Math.floor((t0-ref)/P)-1;
+  for(let k=k0;k<k0+4+Math.ceil((t1-t0)/P);k++)
+    [["nova","Lua nova",0],["cresc","Quarto crescente",.25],["cheia","Lua cheia",.5],["ming","Quarto minguante",.75]].forEach(([ic,nm,f])=>{
+      let t=ref+(k+f)*P;
+      for(let it=0;it<6;it++){ const e=((elong(t)-f*360+540)%360)-180; t-=e/12.1907*DAY; }
+      if(t>=t0&&t<t1) out.push({t,ic,nm}); });
+  return out.sort((a,b)=>a.t-b.t);
+}
+// escala de cor do calendário pela máxima do dia (m acima do nível médio): anchors = p10 / mediana / p90 de um ano
+const CAL_LO=0.30, CAL_MID=0.58, CAL_HI=0.85;
+const hex2rgb = h => { h=h.replace("#",""); if(h.length===3) h=h.split("").map(c=>c+c).join(""); return [0,2,4].map(i=>parseInt(h.slice(i,i+2),16)); };
+const mix = (a,b,u) => a.map((x,i)=>Math.round(x+(b[i]-x)*u));
+function calColor(mx){
+  const lo=hex2rgb(css("--cal-lo")), mid=hex2rgb(css("--cal-mid")), hi=hex2rgb(css("--cal-hi"));
+  let rgb;
+  if(mx<=CAL_LO) rgb=lo; else if(mx>=CAL_HI) rgb=hi;
+  else if(mx<CAL_MID) rgb=mix(lo,mid,(mx-CAL_LO)/(CAL_MID-CAL_LO)); else rgb=mix(mid,hi,(mx-CAL_MID)/(CAL_HI-CAL_MID));
+  const lum=(0.2126*rgb[0]+0.7152*rgb[1]+0.0722*rgb[2])/255;
+  return {bg:`rgb(${rgb.join(",")})`, fg: lum>0.55 ? "#0d2231" : "#ffffff"};
+}
+function moonIcon(x,y,ic,r=5,ln){ // visto do hemisfério Sul: crescente iluminada à esquerda
+  const lit=css("--sand"); ln = ln || css("--muted");
+  let s=`<circle cx="${x}" cy="${y}" r="${r}" fill="${ic==="cheia"?lit:"none"}" stroke="${ic==="cheia"?lit:ln}" stroke-width="1"/>`;
+  if(ic==="cresc") s+=`<path d="M${x} ${y-r}A${r} ${r} 0 0 0 ${x} ${y+r}Z" fill="${lit}"/>`;
+  if(ic==="ming")  s+=`<path d="M${x} ${y-r}A${r} ${r} 0 0 1 ${x} ${y+r}Z" fill="${lit}"/>`;
+  return s;
+}
+
+// ================= telas =================
+const baseTxt = b => b.aviso ? `<span style="color:var(--ebb);font-weight:600">⚠ ${b.curto}</span>` : b.curto;
+function refLabel(){ return opt.datum==="nr" ? "zero da tábua (NR Guaratuba)" : "ref.: nível médio"; }
+function render(){
+  const now=Date.now();
+  $("upd").textContent = MODE!=="web" ? "maré astronômica · calculada no aparelho" : (S ? "previsão de " + fmtT(S.at) : "sem previsão online");
+  for(const k of ["agora","cal","mais"]) $("tab-"+k).hidden = (k!==tab);
+  document.querySelectorAll(".tabbar button").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab));
+  if(tab==="agora") renderNow(now); else if(tab==="cal") renderCal(now); else renderMore(now);
+}
+
+function renderNow(now){
+  const b = BASES[opt.base];
+  const h0 = levelAt(now), h30 = levelAt(now+30*60e3), h60 = levelAt(now+60*60e3);
+  const rate = (levelAt(now+5*60e3)-levelAt(now-5*60e3))/(10/60);
+  $("now").innerHTML = fmtH(h0) + "<small>m</small>";
+  const tr=$("trend");
+  tr.className = "trend " + (Math.abs(rate)<0.02 ? "" : rate>0?"up":"down");
+  tr.innerHTML = (Math.abs(rate)<0.02 ? "≈ Estofo" : rate>0? "↑ Enchendo" : "↓ Vazando") + `<span class="rate">${rate>=0?"+":"−"}${Math.abs(rate*100).toFixed(0)} cm/h</span>`;
+  $("nowsub").textContent = `agora, ${fmtT(now)} · ${refLabel()}`;
+  const tile=(id,h)=>{ $(id[0]).textContent = fmtH(h)+" m"; $(id[1]).textContent = `${h>h0?"▲":"▼"} ${Math.abs((h-h0)*100).toFixed(0)} cm`; };
+  tile(["p30","d30"],h30); tile(["p60","d60"],h60);
+
+  const d0 = dayStart(now), pts = sample(levelAt, d0-DAY, d0+3*DAY, 2*60e3), ex = extremes(pts);
+  const fut = ex.filter(e=>e.t>now), nx = fut[0], nx2 = fut[1];
+  let html = "";
+  if(nx){
+    html += `${nx.type==="high"?"Sobe":"Baixa"} por mais <b>${dur((nx.t-now)/60e3)}</b>: ${nx.type==="high"?"para de subir":"para de baixar"} às <b>${fmtT(nx.t)}</b>, ${nx.type==="high"?"preamar":"baixa-mar"} de <b>${fmtH(nx.h)} m</b>.`;
+    if(nx2) html += `<br>Depois ${nx2.type==="high"?"sobe até":"baixa até"} <b>${fmtH(nx2.h)} m</b> às <b>${fmtT(nx2.t)}</b> (em ${dur((nx2.t-now)/60e3)}).`;
+  }
+  const met = weatherAt(now);
+  html += MODE==="web"
+    ? `<div class="sub">Maré astronômica ${fmtH(astAt(now))} m ${met>=0?"+":"−"} efeito do tempo ${Math.abs(met*100).toFixed(0)} cm${OBS?" (medido)":" (modelo)"}${opt.wind?` + vento ${cm(windAt(now))}`:""} · base: ${baseTxt(b)}</div>`
+    : `<div class="sub">Maré astronômica (sem o efeito do tempo nesta versão) · base: ${baseTxt(b)}</div>`;
+  $("next").innerHTML = html;
+
+  const day = (a, el) => {
+    const I = dayInfo(a);
+    $(el).innerHTML = (I.max? `<div class="row"><span>Máxima do dia</span><span class="up">${fmtH(I.max.h)} m · ${fmtT(I.max.t)}</span></div>`:"")
+      + (I.min? `<div class="row"><span>Mínima do dia</span><span class="down">${fmtH(I.min.h)} m · ${fmtT(I.min.t)}</span></div>`:"")
+      + (I.amp!=null? `<div class="row"><span>Amplitude</span><span>${(I.amp*100).toFixed(0)} cm</span></div>`:"")
+      + I.ex.map(e=>`<div class="row"><span>${e.type==="high"?"▲ Preamar":"▼ Baixa-mar"}${e.t<now?' <span style="color:var(--muted);font-weight:400">(passou)</span>':""}</span><span>${fmtT(e.t)} · ${fmtH(e.h)} m</span></div>`).join("");
+  };
+  day(d0,"today"); day(nextDay(d0),"tomorrow");
+  liveCard(now);
+  chartShort(now, pts, ex);
+
+  // próximos 7 dias (toque abre no calendário)
+  let rows = `<div class="dayrow hd"><span>dia</span><span>▲ preamar</span><span>▼ baixa-mar</span><span class="am">amp.</span></div>`;
+  for(let i=0, d=d0; i<7; i++, d=nextDay(d)){
+    const I = dayInfo(d), f=(arr,c)=>arr.map(e=>`<span class="${c}">${fmtT(e.t)} ${s2(e.h)}</span>`).join("<br>")||"–";
+    rows += `<button type="button" class="dayrow" data-day="${d}"><span class="dt">${fmtD(d+2*H)}</span><span>${f(I.hi,"hi")}</span><span>${f(I.lo,"lo")}</span><span class="am">${I.amp==null?"":(I.amp*100).toFixed(0)}</span></button>`;
+  }
+  $("week").innerHTML = rows;
+  $("legend").innerHTML = `<span><i style="background:var(--sea)"></i>Guaratuba${MODE==="web"?" (maré + efeito do tempo)":""}</span>` +
+    (MODE==="web" ? `<span><i style="background:var(--slate)"></i>só maré astronômica</span>` : "");
+}
+
+function renderCal(now){
+  const {y,m} = cal, today = dayStart(now);
+  $("mname").textContent = cap(fmtMonth(Date.UTC(y,m,15,15)));
+  const first = localDate(y,m,1), nd = new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  const lead = WD[_wd(first+12*H)];
+  const days=[]; for(let i=0,d=first;i<nd;i++,d=nextDay(d)) days.push(d);
+  const infos = days.map(dayInfo), amps = infos.map(x=>x.amp).filter(x=>x!=null);
+  const phases = moonPhases(first, nextDay(days[days.length-1]));
+  let h = ""; for(let i=0;i<lead;i++) h += `<div class="cell blank"></div>`;
+  infos.forEach((I,i)=>{
+    const d=days[i], ph=phases.find(p=>p.t>=d&&p.t<I.z);
+    const mx = I.max? I.max.h : (I.pts.length? Math.max(...I.pts.map(p=>p[1])) : null);
+    const col = mx==null? null : calColor(mx - datumOff());
+    const cls = ["cell", d===today?"today":"", d===sel?"sel":"", d<today?"past":""].join(" ").trim();
+    const sty = col? ` style="background:${col.bg};color:${col.fg}"` : "";
+    h += `<button type="button" class="${cls}" data-day="${d}"${sty} aria-label="${fmtLong(d+12*H)}, máxima ${mx==null?"":s2(mx)} m"><span class="dn">${i+1}</span>`+
+         (ph? `<svg viewBox="0 0 12 12" aria-hidden="true">${moonIcon(6,6,ph.ic,4.6,"currentColor")}</svg>`:"")+
+         `<span class="mx">${mx==null?"":s2(mx)}</span></button>`;
+  });
+  $("cal").innerHTML = h;
+  $("scaleLo").innerHTML = `sobe pouco<br>≤ ${s2(CAL_LO+datumOff())} m`; $("scaleHi").innerHTML = `sobe muito<br>≥ ${s2(CAL_HI+datumOff())} m`;
+  $("calNote").textContent = opt.datum==="nr"
+    ? "Cor e número = altura máxima da maré no dia, em metros acima do zero da tábua (NR oficial de Guaratuba). Laranja: maré fraca; azul escuro: maré alta. Círculo no canto: fase da Lua. Hoje sublinhado."
+    : "Cor e número = altura máxima da maré no dia, em metros acima do nível médio do mar. Laranja: maré fraca; azul escuro: maré alta. Círculo no canto: fase da Lua. Hoje sublinhado.";
+  $("jump").value = dayKey(sel+12*H);
+  renderDay(sel, now, amps);
+}
+
+function renderDay(d, now, monthAmps){
+  const I = dayInfo(d), z = I.z;
+  $("dTitle").textContent = cap(fmtLong(d+12*H));
+  const chips = [];
+  if(d===dayStart(now)) chips.push(`<span class="chip strong">Hoje</span>`);
+  if(I.amp!=null){
+    const sorted=(monthAmps&&monthAmps.length? monthAmps: [I.amp]).slice().sort((a,b)=>a-b), q=x=>sorted[Math.floor((sorted.length-1)*x)];
+    const tag = I.amp>=q(.75) ? " · entre as maiores do mês" : I.amp<=q(.25) ? " · entre as menores do mês" : "";
+    chips.push(`<span class="chip strong">Amplitude ${(I.amp*100).toFixed(0)} cm${tag}</span>`);
+  }
+  for(const p of moonPhases(d, z)) chips.push(`<span class="chip">${p.nm} às ${fmtT(p.t)}</span>`);
+  chips.push(`<span class="chip">${I.weather? "com efeito do tempo previsto" : "maré astronômica"}</span>`);
+  $("dChips").innerHTML = chips.join("");
+  $("dMax").textContent = I.max? fmtH(I.max.h)+" m" : "–"; $("dMaxT").textContent = I.max? "preamar às "+fmtT(I.max.t) : "";
+  $("dMin").textContent = I.min? fmtH(I.min.h)+" m" : "–"; $("dMinT").textContent = I.min? "baixa-mar às "+fmtT(I.min.t) : "";
+  $("dList").innerHTML = I.ex.map(e=>`<div class="row"><span>${e.type==="high"?"▲ Preamar":"▼ Baixa-mar"}</span><span class="${e.type==="high"?"up":"down"}">${fmtT(e.t)} · ${fmtH(e.h)} m</span></div>`).join("") || `<div class="row"><span>sem extremos neste dia</span></div>`;
+  let hh=""; for(let t=d; t<z; t+=H) hh += `<div><span>${String(hourOf(t)).padStart(2,"0")}h</span><span>${s2(levelAt(t))}</span></div>`;
+  $("dHours").innerHTML = hh;
+  $("dRef").innerHTML = Object.values(OFFICIAL).map(o=>{ const ex=officialDay(o,d,z);
+    return `<div class="row"><span>${o.curto}</span><span style="font-weight:500">${ex.map(e=>`${e.type==="high"?"▲":"▼"} ${fmtT(e.t)} ${s2(e.h)}`).join(" · ")||"–"}</span></div>`; }).join("");
+  $("dNote").textContent = `Alturas em metros, ${refLabel()}. ` + (I.weather ? "Inclui o efeito do tempo previsto pelo modelo." :
+    (MODE==="web" ? "Fora do alcance da previsão do tempo (~9 dias): só maré astronômica." : "Maré astronômica; frente fria e vento forte podem mudar a altura em dezenas de centímetros."));
+  drawDay($("dChart"), I, now);
+}
+
+function liveCard(now){
+  const el=$("liveCard"); if(!el) return;
+  if(MODE!=="web"){ el.hidden=true; return; }
+  el.hidden=false;
+  if(!OBS){ $("live").innerHTML = `<div class="row"><span>Sem leitura recente dos marégrafos vizinhos. Usando o efeito do tempo do modelo: ${cm(metAt(now))}.</span></div>`; return; }
+  const ageTxt = ms => ms<90e3? "agora" : "há "+dur(ms/60e3);
+  $("live").innerHTML = OBS.st.map(s=>`<div class="row"><span>${s.nome} <span class="k2">(${s.km} km ${s.dir})</span></span><span class="${s.res>=0?"up":"down"}">${cm(s.res)} <span class="k2">${ageTxt(s.age)}</span></span></div>`).join("")
+    + `<div class="row"><span>Efeito do tempo usado agora</span><span>${cm(OBS.endV)}</span></div>`
+    + `<div class="row"><span>Modelo previa para agora</span><span>${cm(metAt(now))}</span></div>`
+    + `<div class="note"><p>Nível medido menos maré astronômica em cada estação (média ponderada pela distância). O valor medido substitui o do modelo nas últimas 48 h e vai dando lugar à previsão do modelo ao longo das próximas 12 h. Dados: SiMCosta/CEM-UFPR (Pontal do Sul) e Epagri/Ciram (Ilha da Paz, Itapoá).</p></div>`;
+}
+function card8(d){ return ["N","NE","E","SE","S","SW","W","NW"][Math.round(((d%360)+360)%360/45)%8]; }
+function renderMore(now){
+  $("windCard").hidden = MODE!=="web";
+  if(MODE==="web"){
+    if(!S){ $("wind").innerHTML='<div class="row"><span>sem dados online</span></div>'; }
+    else {
+      const c = (S.wind && S.wind.current) || {}, kn = v => (v*1.943844).toFixed(0);
+      const ii = Math.max(0, S.g.t.findIndex(x=>x>now) - 1), cv = S.g.cv[ii], cd = S.g.cd[ii];
+      const wa = MET&&MET.wadj.length ? (lin(MET.t,MET.wadj,now)||0) : 0;
+      $("wind").innerHTML =
+        `<div class="row"><span>Vento agora</span><span>${c.wind_speed_10m!=null? kn(c.wind_speed_10m)+" nós de "+card8(c.wind_direction_10m)+" ("+c.wind_direction_10m+"°)":"–"}</span></div>`+
+        `<div class="row"><span>Rajadas</span><span>${c.wind_gusts_10m!=null? kn(c.wind_gusts_10m)+" nós":"–"}</span></div>`+
+        `<div class="row"><span>Vento 12 h (heurística)</span><span>${cm(wa)}${opt.wind?"":" (não somado)"}</span></div>`+
+        `<div class="row"><span>Corrente (modelo, mar aberto)</span><span>${cv!=null? (cv/1.852).toFixed(1)+" nós p/ "+card8(cd):"–"}</span></div>`+
+        `<div class="note"><p>A corrente é do modelo oceânico de ~8 km, fora da barra; não é a corrente do canal.</p></div>`;
+    }
+  }
+  const b = BASES[opt.base];
+  const fcEnd = MET&&MET.end ? `${fmtD(MET.end)} ${fmtT(MET.end)}` : "—";
+  $("srcinfo").innerHTML =
+    `<div class="row"><span>Maré astronômica</span><span>${b.curto}</span></div>`+
+    `<div class="row"><span>Zero das alturas</span><span>${opt.datum==="nr" ? "NR oficial Guaratuba (nível médio − 0,755 m)" : "nível médio do mar"}</span></div>`+
+    (opt.datum==="nr" ? `<div class="note"><p>NR (nível de redução) da ficha oficial da Marinha, estação 60100 Guaratuba – Iate Clube (ficha F-41; observações de 17/11 a 15/12/1995): nível médio 0,755 m acima do NR. Esse nível médio foi medido dentro da baía, no Iate Clube; o app usa o nível médio da barra como equivalente (diferença não medida, provavelmente de poucos cm).</p></div>` : "")+
+    (b.fonte? `<div class="note"><p>${b.fonte}</p></div>`:"")+
+    (MODE==="web"
+      ? `<div class="row"><span>Efeito do tempo (previsão)</span><span>Open-Meteo até ${fcEnd}</span></div><div class="row"><span>Efeito do tempo medido</span><span>${OBS? OBS.st.map(s=>s.nome).join(", ")+" · "+cm(OBS.endV) : "sem leitura"}</span></div><div class="note"><p>Marégrafos: SiMCosta (dados cortesia do Sistema de Monitoramento da Costa Brasileira, FURG/CEM-UFPR) e Epagri/Ciram. Não servem para navegação.</p></div>`
+      : `<div class="note"><p>Esta versão roda dentro do Claude, que não deixa a página buscar dados de outros sites. Por isso ela mostra só a maré astronômica, calculada no próprio aparelho. Nenhum horário depende de internet.</p></div>`);
+  $("infoCard").innerHTML = INFO;
+}
+
+// ================= gráficos =================
+function axes(o, X, Y, lo, hi, W, H_, L, R, T, B){
+  let s="";
+  const step = (hi-lo)>1.2?0.5:0.25;
+  for(let v=Math.ceil(lo/step)*step; v<=hi; v+=step){
+    s+=`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="${css("--line")}" stroke-width="${Math.abs(v)<1e-9?1.2:.6}"/>`;
+    s+=`<text x="${L-4}" y="${Y(v)+3.5}" font-size="9.5" text-anchor="end" fill="${css("--muted")}">${v.toFixed(2).replace(".",",")}</text>`;
+  }
+  const every = (o.t1-o.t0)/H<=26?3:6;
+  for(let t=Math.ceil(o.t0/H)*H;t<=o.t1;t+=H){ const hr=hourOf(t); if(hr%every) continue;
+    s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${T}" y2="${H_-B}" stroke="${css("--line")}" stroke-width=".5"/>`;
+    const lab = o.hoursOnly ? (t>=o.t1-60e3 ? "24h" : String(hr).padStart(2,"0")+"h") : (hr===0? fmtD(t+H) : String(hr).padStart(2,"0")+"h");
+    const an = X(t)>W-R-14 ? "end" : X(t)<L+14 ? "start" : "middle";
+    s+=`<text x="${X(t)}" y="${H_-B+13}" font-size="9.5" text-anchor="${an}" fill="${css("--muted")}">${lab}</text>`; }
+  return s;
+}
+function exLabels(ex, X, Y, W, L, R){
+  let s="";
+  for(const e of ex){
+    const y=Y(e.h), up=e.type==="high", xe=X(e.t), an = xe>W-R-28?"end":xe<L+28?"start":"middle";
+    s+=`<circle cx="${xe}" cy="${y}" r="3" fill="${css(up?"--flood":"--ebb")}"/>`;
+    s+=`<text x="${xe}" y="${up?y-6:y+13}" font-size="9" text-anchor="${an}" fill="${css("--ink")}">${fmtT(e.t)} ${s2(e.h)}</text>`;
+  }
+  return s;
+}
+function nowMark(now, h, X, Y, T, H_, B, W, L, R){
+  const xa=X(now), anc = xa<L+20?"start":xa>W-R-20?"end":"middle";
+  return `<line x1="${xa}" x2="${xa}" y1="${T-4}" y2="${H_-B}" stroke="${css("--ink")}" stroke-width="1" opacity=".6"/>`+
+    `<circle cx="${xa}" cy="${Y(h)}" r="5.5" fill="${css("--sea")}" stroke="${css("--surface")}" stroke-width="2"/>`+
+    `<text x="${xa}" y="${T-5}" font-size="9.5" text-anchor="${anc}" font-weight="700" fill="${css("--ink")}">agora</text>`;
+}
+function chartShort(now, pts, ex){
+  const svg=$("chart"), W=360, H_=220, L=34, R=8, T=14, B=26;
+  let t0,t1;
+  if(range==="day"){ t0=dayStart(now); t1=nextDay(t0); }
+  else if(range==="12"){ t0=now-12*H; t1=now+12*H; }
+  else { t0=now-6*H; t1=now+42*H; }
+  const inR = p=>p[0]>=t0&&p[0]<=t1, main = pts.filter(inR);
+  const web = MODE==="web";
+  const A = web? sample(astAt,t0,t1,10*60e3):[];
+  const all=[...main,...A].map(p=>p[1]); if(!all.length){ svg.innerHTML=""; return; }
+  let lo=Math.min(...all), hi=Math.max(...all); const pad=(hi-lo)*0.12+0.02; lo-=pad; hi+=pad;
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R), Y=h=>T+(hi-h)/(hi-lo)*(H_-T-B);
+  const path=a=>a.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("");
+  let s=axes({t0,t1},X,Y,lo,hi,W,H_,L,R,T,B);
+  if(main.length) s+=`<path d="${path(main)}L${X(main[main.length-1][0])} ${H_-B}L${X(main[0][0])} ${H_-B}Z" fill="${css("--sea-soft")}"/>`;
+  if(web) s+=`<path d="${path(A)}" fill="none" stroke="${css("--slate")}" stroke-width="1.2" stroke-dasharray="3 3"/>`;
+  const past=main.filter(p=>p[0]<=now), futp=main.filter(p=>p[0]>=now);
+  s+=`<path d="${path(past)}" fill="none" stroke="${css("--sea")}" stroke-width="2.6" stroke-linecap="round"/>`;
+  s+=`<path d="${path(futp)}" fill="none" stroke="${css("--sea")}" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>`;
+  s+=exLabels(ex.filter(e=>e.t>=t0&&e.t<=t1), X, Y, W, L, R);
+  if(now>=t0&&now<=t1) s+=nowMark(now, levelAt(now), X, Y, T, H_, B, W, L, R);
+  svg.innerHTML=s;
+}
+function drawDay(svg, I, now){
+  const W=360, H_=210, L=34, R=8, T=16, B=26, t0=I.d, t1=I.z, main=I.pts;
+  if(!main.length){ svg.innerHTML=""; return; }
+  const vals=main.map(p=>p[1]); let lo=Math.min(...vals), hi=Math.max(...vals); const pad=(hi-lo)*0.14+0.03; lo-=pad; hi+=pad;
+  const X=t=>L+(t-t0)/(t1-t0)*(W-L-R), Y=h=>T+(hi-h)/(hi-lo)*(H_-T-B);
+  const path=a=>a.map((p,i)=>(i?"L":"M")+X(p[0]).toFixed(1)+" "+Y(p[1]).toFixed(1)).join("");
+  let s=axes({t0,t1,hoursOnly:true},X,Y,lo,hi,W,H_,L,R,T,B);
+  s+=`<path d="${path(main)}L${X(main[main.length-1][0])} ${H_-B}L${X(main[0][0])} ${H_-B}Z" fill="${css("--sea-soft")}"/>`;
+  s+=`<path d="${path(main)}" fill="none" stroke="${css("--sea")}" stroke-width="2.4" stroke-linecap="round"/>`;
+  s+=exLabels(I.ex, X, Y, W, L, R);
+  if(now>=t0&&now<t1) s+=nowMark(now, levelAt(now), X, Y, T, H_, B, W, L, R);
+  svg.innerHTML=s;
+}
+
+// ================= controles =================
+const INFO = "<h2>Como é calculado</h2>\n<p><b>1. Maré astronômica.</b> Soma das componentes de maré (M2, S2, O1, K1, M4…) com as correções do ciclo de 18,6 anos da Lua, no método padrão internacional (o mesmo da NOAA e dos modelos globais). Testei o cálculo contra previsões oficiais da NOAA: erro de cerca de 1 cm e horários de preamar e baixa-mar com 0 a 6 minutos de diferença.</p>\n<p><b>2. Constantes.</b> Por padrão, as do <b>marégrafo real da barra de Guaratuba</b> (SiMCosta/CEM-UFPR, 55 dias de 2018, a 1,5 km do ponto de referência). Em \"Mais → Ajustes\" dá para trocar pelas constantes do modelo oceânico Open-Meteo (~8 km), que veem a maré de mar aberto (quadrados de ~8 km) e por isso a adiantam. Elas aparecem em laranja, já corrigidas com um atraso fixo (+56 ou +46 min); mesmo assim erram cerca de 16 min na mediana e passam de 30 min em 1 de cada 4 casos. Não use para atravessar a barra.</p>\n<p><b>3. Efeito do tempo.</b> Diferença entre a previsão do Open-Meteo (que inclui pressão do ar e o efeito do vento que o modelo representa) e a maré astronômica do mesmo modelo, suavizada em 25 horas. Cobre cerca de 9 dias; depois disso, só a astronômica.</p>\n<p><b>4. Vento (opcional, desligado).</b> Estimativa minha: vento sul/sudoeste firme tende a subir o nível; nordeste, a baixar. Não é calibrado.</p>\n<p><b>Alturas.</b> Por padrão, em metros acima do <b>zero da tábua</b> (nível de redução, NR), como na tábua da Marinha, para facilitar a conversa com quem navega. O valor vem da ficha oficial da Marinha da estação Guaratuba – Iate Clube (F-41, observações de 1995): nível médio 0,755 m acima do NR. Em Ajustes dá para voltar ao nível médio.</p>\n<p class=\"warn\">Dentro da baía o horário e a altura podem diferir da barra. Para atravessar a barra, use a tábua oficial da Marinha (DHN/CHM). Sem internet, o app continua mostrando a maré astronômica.</p>\n";
+$("reload").onclick = () => { if(MODE==="web") load(); else render(); };
+document.querySelectorAll("#tabs button").forEach(b=>{
+  b.classList.toggle("on", b.dataset.r===range);
+  b.onclick=()=>{ range=b.dataset.r; store.set("mare-range",range);
+    document.querySelectorAll("#tabs button").forEach(x=>x.classList.toggle("on",x===b)); render(); };
+});
+document.querySelectorAll(".tabbar button").forEach(b=> b.onclick=()=>{ tab=b.dataset.tab; render(); window.scrollTo(0,0); });
+function openDay(d){ sel=dayStart(d); const [y,m]=dayKey(sel+12*H).split("-").map(Number); cal={y,m:m-1}; tab="cal"; render();
+  const c=$("dayCard"); if(c && c.scrollIntoView) c.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"start"}); }
+$("week").addEventListener("click", e=>{ const r=e.target.closest("[data-day]"); if(r) openDay(+r.dataset.day); });
+$("cal").addEventListener("click", e=>{ const c=e.target.closest("[data-day]"); if(!c) return; sel=+c.dataset.day; render();
+  const k=$("dayCard"); if(k && k.scrollIntoView) k.scrollIntoView({behavior: matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth", block:"start"}); });
+function setMonth(c){ cal=c; const t=dayStart(Date.now()), [ty,tm]=dayKey(t+12*H).split("-").map(Number);
+  sel = (ty===c.y && tm-1===c.m) ? t : localDate(c.y,c.m,1); render(); }
+$("prevM").onclick = ()=> setMonth(cal.m===0? {y:cal.y-1,m:11} : {y:cal.y,m:cal.m-1});
+$("nextM").onclick = ()=> setMonth(cal.m===11? {y:cal.y+1,m:0} : {y:cal.y,m:cal.m+1});
+$("goToday").onclick = ()=>{ sel=dayStart(Date.now()); const [y,m]=dayKey(sel+12*H).split("-").map(Number); cal={y,m:m-1}; render(); };
+$("jump").addEventListener("change", e=>{ const v=e.target.value; if(!/^\d{4}-\d{2}-\d{2}$/.test(v)) return;
+  const [y,m,d]=v.split("-").map(Number); if(y<1990||y>2100) return; openDay(localDate(y,m-1,d)); });
+const selBase=$("optBase"); for(const [k,b] of [[DEFAULT_BASE,BASES[DEFAULT_BASE]],...Object.entries(BASES).filter(([k])=>k!==DEFAULT_BASE)]){ const o=document.createElement("option"); o.value=k; o.textContent=b.nome; if(b.aviso) o.style.color=css("--ebb"); selBase.appendChild(o); }
+const tintBase = () => { const w=BASES[selBase.value]&&BASES[selBase.value].aviso; selBase.style.color = w? "var(--ebb)" : ""; selBase.style.fontWeight = w? "600" : ""; };
+
+if(MODE!=="web") $("windRow").hidden = true;
+selBase.value=opt.base; tintBase(); $("optDatum").value=opt.datum;
+$("optWind").checked=!!opt.wind; $("optOff").value=opt.off||0; $("optLag").value=opt.lag||0; $("optAmp").value=opt.amp||1;
+const num = id => parseFloat(String($(id).value).replace(",","."));
+const saveOpt=()=>{ opt.base=selBase.value; opt.datum=$("optDatum").value; opt.wind=MODE==="web" && $("optWind").checked;
+  opt.off=num("optOff")||0; opt.lag=num("optLag")||0; const a=num("optAmp"); opt.amp = a>0.2&&a<3 ? a : 1;
+  store.set("mare-opt",opt); tintBase(); build(); render(); };
+["optBase","optDatum","optWind","optOff","optLag","optAmp"].forEach(id=>{ $(id).onchange=saveOpt; $(id).oninput=saveOpt; });
+if(location.hash==="#calendario") tab="cal";
+const refresh=()=>{ if(document.hidden) return; if(MODE==="web" && (!S||Date.now()-S.at>10*60e3)) load(); else render(); };
+document.addEventListener("visibilitychange", refresh);
+window.addEventListener("pageshow", refresh);
+setInterval(()=>{ if(!document.hidden && tab==="agora") render(); }, 60e3);
+if(MODE==="web"){
+  setInterval(()=>{ if(!document.hidden) load(); }, 15*60e3);
+  setInterval(()=>{ if(!document.hidden) loadLive().then(()=>{ DI.clear(); render(); }).catch(()=>{}); }, 10*60e3);
+  if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(()=>{}); }
+  S = store.get("mare-cache", null);
+}
+build(); render();   // mostra na hora (astronômica/cache) e depois atualiza
+load();
+</script>
+</body>
+</html>
